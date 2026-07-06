@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KGCS Practice Simulator</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
+</head>
+<body>
+  <div id="app">
+    <div class="main-area">
+      <!-- 上部: 1行目=アイコン / 2行目=タブ -->
+      <div class="top-header">
+        <div class="top-toolbar" id="top-toolbar">
+          <div class="top-nav-group">
+            <button class="top-nav-btn active" id="nav-drones" title="Drones List">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <rect x="10.5" y="10.5" width="3" height="3" rx="0.5" fill="currentColor" stroke="none"/>
+              <line x1="12" y1="10.5" x2="12" y2="5"/><line x1="12" y1="13.5" x2="12" y2="19"/>
+              <line x1="10.5" y1="12" x2="5" y2="12"/><line x1="13.5" y1="12" x2="19" y2="12"/>
+              <line x1="9" y1="5" x2="15" y2="5" stroke-width="2"/><line x1="9" y1="19" x2="15" y2="19" stroke-width="2"/>
+              <line x1="5" y1="9" x2="5" y2="15" stroke-width="2"/><line x1="19" y1="9" x2="19" y2="15" stroke-width="2"/>
+            </svg>
+          </button>
+          <div class="flow-menu-cluster">
+            <div class="flow-pill" id="flow-pill">
+              <button class="top-nav-btn flow-pill-gear" id="nav-flow" title="Flow Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                  <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                </svg>
+              </button>
+              <div class="flow-pill-menu" id="flow-pill-menu">
+                <button class="flow-tab" data-flow="survey">Survey</button>
+                <button class="flow-tab" data-flow="animation">Animation</button>
+                <button class="flow-tab" data-flow="paths-mapping">Paths Mapping</button>
+                <button class="flow-tab" data-flow="geofence">Geofence</button>
+                <button class="flow-tab" data-flow="upload">Upload</button>
+                <button class="flow-tab" data-flow="show-data">Show Data</button>
+                <button class="flow-tab flow-tab-auth" data-flow="authorize">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>
+                  Authorize
+                </button>
+              </div>
+            </div>
+            <button class="top-nav-btn" id="nav-showmode" title="Show Mode">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+                <line x1="12" y1="12" x2="12" y2="3.5"/><line x1="12" y1="12" x2="12" y2="20.5"/>
+                <line x1="12" y1="12" x2="3.5" y2="12"/><line x1="12" y1="12" x2="20.5" y2="12"/>
+                <line x1="12" y1="12" x2="5.8" y2="5.8"/><line x1="12" y1="12" x2="18.2" y2="5.8"/>
+                <line x1="12" y1="12" x2="5.8" y2="18.2"/><line x1="12" y1="12" x2="18.2" y2="18.2"/>
+                <line x1="12" y1="12" x2="7.2" y2="9.5"/><line x1="12" y1="12" x2="16.8" y2="9.5"/>
+                <line x1="12" y1="12" x2="7.2" y2="14.5"/><line x1="12" y1="12" x2="16.8" y2="14.5"/>
+              </svg>
+            </button>
+          </div>
+          </div>
+          <!-- ヘッダーの時間 -->
+          <div class="top-toolbar-spacer"></div>
+          <div class="top-toolbar-times" id="top-toolbar-times">
+            <div class="header-times"><div class="time-label">Current</div><div class="time-value current" id="clock-current">--:--:--</div></div>
+            <div class="times-divider"></div>
+            <div class="header-times"><div class="time-label">Start Show</div><div class="time-value start" id="clock-start">14:59:00</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="workspace-row">
+        <div class="workspace-shell">
+          <div class="content-tabs" id="content-tabs">
+            <button class="content-tab active" data-tab="drones-list">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+              Drones List
+            </button>
+            <button class="content-tab" data-tab="map-2d">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-4.5 7-11a7 7 0 10-14 0c0 6.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              2D Map
+            </button>
+          </div>
+          <div class="workspace-panel" id="workspace-panel">
+      <!-- Header -->
+      <header class="header" id="main-header">
+        <div class="header-stats">
+          <div class="stat-block">
+            <div class="stat-value">
+              <span id="stat-selected">0</span>/<span id="stat-total">0</span>
+              <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            </div>
+            <div class="stat-label">Selected</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-value">
+              <span id="stat-connected">0</span>/<span id="stat-total2">0</span>
+              <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+            </div>
+            <div class="stat-label">Connected</div>
+          </div>
+          <div class="stat-block">
+            <div class="stat-value">
+              <span id="stat-error">0</span>/<span id="stat-total3">0</span>
+              <svg class="stat-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="stat-label">Error</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="btn-group">
+            <div class="light-up-capsule" id="light-up-capsule">
+              <button class="light-up-label" id="btn-lightup-header" type="button">
+                <svg class="light-up-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/>
+                  <path d="M19 14l.75 2.25L22 17l-2.25.75L19 20l-.75-2.25L16 17l2.25-.75L19 14z"/>
+                </svg>
+                <span>Light Up</span>
+              </button>
+              <span class="light-up-divider" aria-hidden="true"></span>
+              <div class="led-dots">
+                <button type="button" class="led-dot blue" data-color="blue">B</button>
+                <button type="button" class="led-dot green" data-color="green">G</button>
+                <button type="button" class="led-dot red" data-color="red">R</button>
+                <button type="button" class="led-dot white" data-color="white">W</button>
+                <button type="button" class="led-dot-off" id="btn-lightup-header-off" data-color="off">OFF</button>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-header-action btn-sm" id="btn-demo-start">デモスタート</button>
+          <button class="btn btn-header-action btn-sm" id="btn-reboot" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+            Reboot
+          </button>
+          <button class="btn btn-header-action btn-sm" id="btn-refresh" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+        </div>
+      </header>
+
+        <div class="content-main">
+        <!-- Drones List View -->
+        <div class="view active" id="view-drones-list">
+          <div class="drones-panel" id="drones-table-container"></div>
+          <div class="tools-rail" id="tools-rail">
+            <!-- 閉じた状態: 縦ミニレール -->
+            <div class="tools-mini" id="tools-mini">
+              <button class="tools-icon-btn" id="btn-tools-toggle" title="Tools">
+                <svg class="icon-chevron-left" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button class="tools-icon-btn" data-tool="arming" title="Arming">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </button>
+              <button class="tools-icon-btn" data-tool="led" title="LED Control">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"/><path d="M18 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg>
+              </button>
+              <button class="tools-icon-btn" data-tool="parameters" title="Parameters">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+              </button>
+            </div>
+            <!-- 展開状態: Tools パネル（同一コンテナ内） -->
+            <div class="tools-expanded" id="tools-expanded">
+              <div class="tools-header">
+                <h2>Tools</h2>
+                <button class="tools-icon-btn" id="tools-close" title="Close">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+                </button>
+              </div>
+              <div class="tools-body">
+                <div id="tools-menu">
+                  <div class="tools-menu-item" data-tool="arming"><span>Arming</span><span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span></div>
+                  <div class="tools-menu-item" data-tool="led"><span>LED Control</span><span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"/><path d="M18 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg></span></div>
+                  <div class="tools-menu-item" data-tool="parameters"><span>Parameters</span><span class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span></div>
+                </div>
+                <div class="tools-screen" id="tools-arming">
+                  <div class="tools-breadcrumb"><button class="back-btn tools-back">←</button><span>Tools / Arming</span></div>
+                  <div class="arm-toggle" id="arm-toggle">
+                    <button class="arm-toggle-btn arm" data-state="arm">Arm</button>
+                    <button class="arm-toggle-btn disarm active" data-state="disarm">Disarm</button>
+                  </div>
+                </div>
+                <div class="tools-screen" id="tools-led">
+                  <div class="tools-breadcrumb"><button class="back-btn tools-back">←</button><span>Tools / LED Control</span></div>
+                  <div style="font-size:14px;margin-bottom:4px;" id="led-color-label">ColorRGB(255, 255, 255)</div>
+                  <div class="color-picker-box" id="led-color-box" style="background:#fff;"></div>
+                  <div class="brightness-row"><span>Brightness</span><span id="led-brightness-val">20%</span></div>
+                  <input type="range" class="slider" min="0" max="100" value="20" id="led-brightness">
+                  <div class="led-footer">
+                    <div><div class="led-selected" id="led-selected-count">0/100</div><div class="led-selected-label">Selected</div></div>
+                    <button class="btn btn-accent" id="btn-light-up">Light Up</button>
+                  </div>
+                </div>
+                <div class="tools-screen" id="tools-parameters">
+                  <div class="tools-breadcrumb"><button class="back-btn tools-back">←</button><span>Tools / Parameters</span></div>
+                  <p style="color:var(--text-dim);font-size:13px;margin-top:20px;">Parameters upload simulation.<br>Select drones and click upload.</p>
+                  <button class="btn btn-accent" style="margin-top:24px;width:100%;justify-content:center;" id="btn-params-upload">Parameters Upload</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2D Map View -->
+        <div class="view" id="view-map-2d">
+          <div class="map-container map-container--satellite" id="map-container">
+            <div id="maplibre-2d" class="maplibre-map" aria-label="Satellite map"></div>
+            <div class="map-grid" id="map-grid"></div>
+            <div class="map-bottom-bar">
+              <span>Display mode</span>
+              <div class="map-toggle">
+                <button class="map-toggle-btn active" data-mode="drone-id">Drone Id</button>
+                <button class="map-toggle-btn" data-mode="animation-id">Animation Id</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Survey View -->
+        <div class="flow-view" id="view-survey">
+          <div class="survey-layout">
+            <div class="survey-main">
+              <div class="survey-header">
+                <div class="survey-title">Survey</div>
+                <button class="survey-start-btn" id="btn-survey-start" type="button">Start</button>
+              </div>
+              <div class="survey-content">
+                <div class="survey-files">
+                  <div class="survey-files-heading">Files</div>
+                  <div class="survey-file-field">
+                    <label for="survey-source">Source</label>
+                    <select id="survey-source" class="survey-device-select">
+                      <option value="">Select a device</option>
+                      <option value="/dev/cu.usbmodem1101">/dev/cu.usbmodem1101</option>
+                    </select>
+                  </div>
+                  <div class="survey-file-field">
+                    <label for="survey-target">Target</label>
+                    <select id="survey-target" class="survey-device-select">
+                      <option value="">Select a device</option>
+                      <option value="/dev/cu.usbserial-AV0KBJLF">/dev/cu.usbserial-AV0KBJLF</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="survey-tiles">
+                  <div class="survey-tile" id="tile-rtk"><div class="tile-value">—</div><div class="tile-label">RTK GPS Status</div><div class="tile-icon">🛰</div></div>
+                  <div class="survey-tile" id="tile-radio"><div class="tile-value">—</div><div class="tile-label">Radio Status</div><div class="tile-icon">📡</div></div>
+                  <div class="survey-tile" id="tile-sat"><div class="tile-value">—</div><div class="tile-label">Satellites</div><div class="tile-icon">🛰</div></div>
+                  <div class="survey-tile" id="tile-base"><div class="tile-value">—</div><div class="tile-label">Base Mode</div><div class="tile-icon">⊕</div></div>
+                </div>
+                <div class="survey-in">
+                  <div>Survey In</div>
+                  <div class="survey-in-row"><span class="label">Status</span><span class="survey-status-indicator" id="survey-status">VALID</span></div>
+                  <div class="survey-in-row"><span class="label">Accuracy</span><span id="survey-accuracy">—</span></div>
+                  <div class="survey-in-row"><span class="label">Obs Time</span><span id="survey-obs">—</span></div>
+                  <div class="survey-in-row"><span class="label">Latitude</span><span id="survey-lat">—</span></div>
+                  <div class="survey-in-row"><span class="label">Longitude</span><span id="survey-lon">—</span></div>
+                  <div class="survey-in-row"><span class="label">Altitude</span><span id="survey-alt">—</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Animation View -->
+        <div class="flow-view" id="view-animation">
+          <div class="animation-layout">
+            <div class="animation-sidebar">
+              <h3 class="animation-sidebar-title">Animation Data</h3>
+              <div class="animation-file-box" id="animation-file-box">
+                <svg class="animation-file-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/>
+                </svg>
+                <div class="animation-file-text">Select a file or drag and drop</div>
+              </div>
+              <div class="param-list animation-included-params" id="animation-params">
+                <div class="animation-included-title">Included Parameters</div>
+                <div class="param-row"><span class="label">Drones Required</span><span class="val" id="anim-drones">—</span></div>
+                <div class="param-row"><span class="label">Frames</span><span class="val" id="anim-frames">—</span></div>
+                <div class="param-row"><span class="label">FPS</span><span class="val" id="anim-fps">—</span></div>
+                <div class="param-row"><span class="label">Color FPS</span><span class="val" id="anim-color-fps">—</span></div>
+                <div class="param-row"><span class="label">Color Frames</span><span class="val" id="anim-color-frames">—</span></div>
+                <div class="param-row"><span class="label">Duration</span><span class="val" id="anim-duration">—</span></div>
+                <div class="param-row"><span class="label">Scale</span><span class="val" id="anim-scale">1</span></div>
+                <div class="param-row"><span class="label">Bounding Box</span><span class="val" id="anim-bbox">—</span></div>
+                <div class="param-row"><span class="label">Max Speed</span><span class="val" id="anim-max-speed">—</span></div>
+                <div class="param-row"><span class="label">Min Distance</span><span class="val" id="anim-min-distance">—</span></div>
+              </div>
+            </div>
+            <div class="show-params animation-show-params">
+              <h3>Show Parameters</h3>
+              <div class="param-group">
+                <div class="param-group-title">TakeOff</div>
+                <div class="param-cards-row">
+                  <div class="param-card">
+                    <div class="param-card-header">
+                      <label for="slider-takeoff-alt">Takeoff altitude</label>
+                      <span class="param-value" id="val-takeoff-alt">10.0m</span>
+                    </div>
+                    <input type="range" class="slider" min="5" max="30" step="0.5" value="10" id="slider-takeoff-alt">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Paths Mapping View -->
+        <div class="flow-view" id="view-paths-mapping">
+          <div class="paths-layout">
+            <aside class="paths-sidebar">
+              <div class="sub-tabs paths-sub-tabs" id="paths-sub-tabs">
+                <button type="button" class="sub-tab active" data-sub="paths-mapping">Paths Mapping</button>
+                <button type="button" class="sub-tab" data-sub="show-data">Show Data</button>
+              </div>
+
+              <div class="paths-sidebar-content">
+              <div class="paths-sub-panel active" id="paths-panel-mapping">
+                <div class="paths-sidebar-body">
+                  <h3 class="paths-section-title">Paths Indexing</h3>
+                  <div class="paths-count">
+                    <div class="paths-count-item">
+                      <div class="count" id="paths-current-count">0</div>
+                      <div class="label">Current Paths</div>
+                    </div>
+                    <div class="paths-count-item">
+                      <div class="count" id="paths-required-count">100</div>
+                      <div class="label">Required Paths</div>
+                    </div>
+                  </div>
+
+                  <h3 class="paths-section-title">Grids</h3>
+                  <div class="grid-col-headers">
+                    <span>X Size</span><span>Y Size</span><span>Paths</span><span></span>
+                  </div>
+                  <div id="grid-rows">
+                    <div class="grid-row grid-row-input">
+                      <input type="number" value="10" class="grid-x" min="1">
+                      <input type="number" value="10" class="grid-y" min="1">
+                      <input type="number" value="100" class="grid-paths" readonly>
+                      <button type="button" class="grid-btn add" title="Add grid">+</button>
+                    </div>
+                  </div>
+
+                  <div class="paths-actions">
+                    <button type="button" class="btn btn-accent paths-btn-full">Auto Assign(ICP)</button>
+                    <button type="button" class="btn btn-outline-accent paths-btn-full" id="btn-index-grid">Index Drones to GRID</button>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-accent paths-confirm-btn" id="btn-confirm-mapping">Confirm</button>
+              </div>
+
+              <div class="paths-sub-panel" id="paths-panel-show-data">
+                <div class="paths-sidebar-body">
+                <h3 class="paths-section-title">Show Center Location</h3>
+                <div class="location-cards">
+                  <div class="location-card">
+                    <div class="location-label">Latitude</div>
+                    <div class="location-value">35.2964580</div>
+                  </div>
+                  <div class="location-card">
+                    <div class="location-label">Longitude</div>
+                    <div class="location-value">137.4831706</div>
+                  </div>
+                </div>
+
+                <h3 class="paths-section-title">Show Parameters</h3>
+                <div class="param-group param-group--compact">
+                  <div class="param-card param-card--full">
+                    <div class="param-card-header">
+                      <label for="slider-angle">Angle</label>
+                      <span class="param-value" id="val-angle">89.8°</span>
+                    </div>
+                    <input type="range" class="slider" min="0" max="360" step="0.1" value="89.8" id="slider-angle">
+                  </div>
+                </div>
+
+                <div class="param-list paths-included-params">
+                  <div class="paths-section-title-sm">Included Parameters</div>
+                  <div class="param-row"><span class="label">Drones Required</span><span>100</span></div>
+                  <div class="param-row"><span class="label">Frames</span><span>2541</span></div>
+                  <div class="param-row"><span class="label">FPS</span><span>24</span></div>
+                  <div class="param-row"><span class="label">Duration</span><span>105.88s</span></div>
+                  <div class="param-row"><span class="label">Scale</span><span>1</span></div>
+                  <div class="param-row"><span class="label">Bounding Box</span><span>4.5 x 4.5 x 4.5m</span></div>
+                  <div class="param-row"><span class="label">Max Speed</span><span>—</span></div>
+                  <div class="param-row"><span class="label">Min Distance</span><span>—</span></div>
+                </div>
+                </div>
+              </div>
+              </div><!-- /.paths-sidebar-content -->
+            </aside>
+            <div class="map-container map-container--satellite paths-map-container" id="paths-map-container">
+              <div id="maplibre-paths" class="maplibre-map" aria-label="Satellite map"></div>
+              <div class="map-bottom-bar">
+                <span>Display mode</span>
+                <div class="map-toggle">
+                  <button type="button" class="map-toggle-btn active" data-mode="drone-id">Drone Id</button>
+                  <button type="button" class="map-toggle-btn" data-mode="animation-id">Animation Id</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Geofence View -->
+        <div class="flow-view" id="view-geofence">
+          <div class="geofence-layout">
+            <div class="geofence-sidebar">
+              <div class="sub-tabs geofence-sub-tabs">
+                <button type="button" class="sub-tab active">Geofence</button>
+                <button type="button" class="sub-tab">Show Data</button>
+              </div>
+              <div class="geofence-group">
+                <div class="geofence-group-title">Soft Fence Settings (Return Home)</div>
+                <div class="geofence-slider-card">
+                  <div class="geofence-slider-header">
+                    <label for="slider-alt-offset">Altitude Offset</label>
+                    <span class="geofence-value"><span class="geofence-value-num" id="val-alt-offset">45.0</span><span class="geofence-value-unit">m</span></span>
+                  </div>
+                  <input type="range" class="slider geofence-slider" min="10" max="200" value="45" id="slider-alt-offset">
+                </div>
+              </div>
+              <div class="geofence-group">
+                <div class="geofence-group-title">Polygon Settings</div>
+                <div class="geofence-slider-card">
+                  <div class="geofence-slider-header">
+                    <label for="slider-poly-offset">Polygon Generation Offset</label>
+                    <span class="geofence-value"><span class="geofence-value-num" id="val-poly-offset">10.0</span><span class="geofence-value-unit">m</span></span>
+                  </div>
+                  <input type="range" class="slider geofence-slider" min="5" max="30" value="10" id="slider-poly-offset">
+                </div>
+                <div class="geofence-slider-card">
+                  <div class="geofence-slider-header">
+                    <label for="slider-poly-points">Polygon min. points</label>
+                    <span class="geofence-value"><span class="geofence-value-num" id="val-poly-points">10.0</span><span class="geofence-value-unit">points</span></span>
+                  </div>
+                  <input type="range" class="slider geofence-slider" min="4" max="20" value="10" id="slider-poly-points">
+                </div>
+              </div>
+              <div class="geofence-group geofence-group--hard-fence">
+                <div class="geofence-group-title">Hard Fence (Motors Off)</div>
+                <div class="geofence-slider-card">
+                  <div class="geofence-slider-header">
+                    <label for="slider-hard-dist">Distance from Soft Fence</label>
+                    <span class="geofence-value"><span class="geofence-value-num" id="val-hard-dist">10.0</span><span class="geofence-value-unit">m</span></span>
+                  </div>
+                  <input type="range" class="slider geofence-slider" min="5" max="30" value="10" id="slider-hard-dist">
+                </div>
+                <button type="button" class="btn-geofence-outline" id="btn-generate-polygon">Generate Polygon</button>
+              </div>
+              <div class="geofence-footer">
+                <button type="button" class="btn-geofence-confirm" id="btn-confirm-geofence">Confirm</button>
+              </div>
+            </div>
+            <div class="map-container map-container--satellite" id="geofence-map-container" style="flex:1;">
+              <div id="maplibre-geofence" class="maplibre-map" aria-label="Satellite map"></div>
+              <div class="map-grid" id="geofence-grid"></div>
+              <div class="map-bottom-bar">
+                <span>Display mode</span>
+                <div class="map-toggle"><button class="map-toggle-btn">Drone Id</button><button class="map-toggle-btn active">Animation Id</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload View -->
+        <div class="flow-view" id="view-upload">
+          <div class="upload-layout">
+            <div class="drones-panel" id="upload-drones-table" style="flex:1;"></div>
+            <div class="upload-bottom">
+              <div class="upload-status"><span id="upload-count">0/100</span> Uploaded · <span id="upload-errors">0</span> Errors</div>
+              <div class="upload-progress"><div class="progress-bar"><div class="progress-fill" id="upload-progress-fill"></div></div></div>
+              <button class="btn btn-accent" id="btn-upload-start">↑ Upload Start</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Show Data View -->
+        <div class="flow-view" id="view-show-data">
+          <div class="showtime-layout">
+            <div class="setup-panel setup-timeline">
+              <div class="setup-panel-header">
+                <h3>Flight Timeline Preview</h3>
+                <div class="setup-panel-actions">
+                  <button type="button" class="setup-icon-btn" title="Settings" aria-label="Settings">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                  </button>
+                  <button type="button" class="setup-icon-btn" title="Expand" aria-label="Expand">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="setup-time-block">
+                <div class="setup-time-row">
+                  <span class="setup-time-label">Current-System</span>
+                  <span class="setup-time-value" id="timeline-current">--:--:--</span>
+                </div>
+                <div class="setup-time-row">
+                  <span class="setup-time-label">Start Show-System</span>
+                  <span class="setup-time-value accent" id="timeline-start">14:15:00</span>
+                </div>
+              </div>
+              <div class="setup-section-label">Included Parameters</div>
+              <div class="setup-timeline">
+                <div class="setup-timeline-event">
+                  <div class="setup-timeline-dot"></div>
+                  <div class="setup-timeline-text">
+                    <div class="event-name">Takeoff</div>
+                    <div class="event-desc">Drones / First Layer Takeoff</div>
+                  </div>
+                  <div class="setup-timeline-time" id="tl-takeoff">14:14:00</div>
+                </div>
+                <div class="setup-timeline-event">
+                  <div class="setup-timeline-dot"></div>
+                  <div class="setup-timeline-text">
+                    <div class="event-name">Animation Start</div>
+                    <div class="event-desc">Frame 0 of the show is performed</div>
+                  </div>
+                  <div class="setup-timeline-time" id="tl-anim">14:15:00</div>
+                </div>
+                <div class="setup-timeline-event">
+                  <div class="setup-timeline-dot"></div>
+                  <div class="setup-timeline-text">
+                    <div class="event-name">Landing Start</div>
+                    <div class="event-desc">Drones / First Layer starts landing</div>
+                  </div>
+                  <div class="setup-timeline-time" id="tl-land-start">14:16:45</div>
+                </div>
+                <div class="setup-timeline-event">
+                  <div class="setup-timeline-dot"></div>
+                  <div class="setup-timeline-text">
+                    <div class="event-name">Landing Complete</div>
+                    <div class="event-desc">All the drones are at the ground</div>
+                  </div>
+                  <div class="setup-timeline-time" id="tl-land-end">14:16:52</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="setup-panel setup-setshow">
+              <div class="setup-panel-header">
+                <h3>Set Show Time</h3>
+                <div class="setup-panel-actions">
+                  <button type="button" class="setup-icon-btn" title="Settings" aria-label="Settings">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                  </button>
+                  <button type="button" class="setup-icon-btn" title="Expand" aria-label="Expand">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="setup-option-row">
+                <span class="setup-option-label">Timing Type</span>
+                <div class="setup-segment">
+                  <button type="button" class="setup-segment-btn active" data-timing="launch">Launch Start</button>
+                  <button type="button" class="setup-segment-btn" data-timing="animation">Animation Start</button>
+                </div>
+              </div>
+
+              <div class="setup-option-row">
+                <span class="setup-option-label">Reference</span>
+                <div class="setup-segment setup-segment--wide">
+                  <button type="button" class="setup-segment-btn active" data-ref="system">System</button>
+                  <button type="button" class="setup-segment-btn" data-ref="fleet">Fleet</button>
+                  <button type="button" class="setup-segment-btn" data-ref="rtk">RTK Base</button>
+                  <button type="button" class="setup-segment-btn" data-ref="timecode">Timecode</button>
+                </div>
+              </div>
+
+              <div class="setup-time-section">
+                <div class="setup-section-header">
+                  <span>Takeoff at (HH:MM:SS)</span>
+                  <div class="setup-panel-actions">
+                    <button type="button" class="setup-icon-btn" title="Settings" aria-label="Settings">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                    </button>
+                    <button type="button" class="setup-icon-btn" title="Expand" aria-label="Expand">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="setup-time-cards">
+                  <div class="setup-time-card">
+                    <span class="setup-time-card-label">Hour</span>
+                    <input type="text" class="setup-time-card-input" value="14" maxlength="2" id="time-h" aria-label="Hour">
+                  </div>
+                  <div class="setup-time-card">
+                    <span class="setup-time-card-label">Minutes</span>
+                    <input type="text" class="setup-time-card-input" value="14" maxlength="2" id="time-m" aria-label="Minutes">
+                  </div>
+                  <div class="setup-time-card">
+                    <span class="setup-time-card-label">Seconds</span>
+                    <input type="text" class="setup-time-card-input" value="00" maxlength="2" id="time-s" aria-label="Seconds">
+                  </div>
+                </div>
+              </div>
+
+              <div class="setup-bottom-bar">
+                <div class="setup-upload-status">
+                  <div class="setup-upload-count"><span id="showtime-upload-count">0</span>/100 Uploaded</div>
+                  <div class="setup-upload-errors"><span id="showtime-upload-errors">0</span> Errors</div>
+                </div>
+                <div class="setup-progress-wrap">
+                  <div class="setup-progress-bar">
+                    <div class="setup-progress-fill" id="showtime-progress-fill"></div>
+                  </div>
+                </div>
+                <button type="button" class="btn-setup-upload" id="btn-showtime-upload">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>
+                  Upload Start
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authorize View -->
+        <div class="flow-view" id="view-authorize">
+          <div class="authorize-layout">
+            <div class="authorize-panel">
+              <div class="authorize-section authorize-section--settings">
+                <div class="authorize-section-title">Settings</div>
+                <div class="authorize-settings-row">
+                  <div class="authorize-field">
+                    <span class="authorize-field-label">Takeoff Altitude</span>
+                    <span class="authorize-field-value" id="auth-takeoff-alt">10m</span>
+                  </div>
+                  <div class="authorize-field">
+                    <span class="authorize-field-label">Takeoff Speed</span>
+                    <span class="authorize-field-value">1m/s</span>
+                  </div>
+                  <div class="authorize-field">
+                    <span class="authorize-field-label">Landing Speed</span>
+                    <span class="authorize-field-value">0.5m/s</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="authorize-section authorize-section--animation">
+                <div class="authorize-section-header">
+                  <div class="authorize-section-title">Animation</div>
+                  <div class="authorize-filename">シュミレーターテスト(後ほどアニメーション選択と連動させる。)</div>
+                </div>
+                <div class="authorize-anim-grid">
+                  <div class="authorize-anim-col">
+                    <div class="authorize-field authorize-field--big">
+                      <span class="authorize-field-label">Drones Connected</span>
+                      <span class="authorize-field-value authorize-big">0</span>
+                    </div>
+                    <div class="authorize-field authorize-field--big">
+                      <span class="authorize-field-label">Drones Required</span>
+                      <span class="authorize-field-value authorize-big">533</span>
+                    </div>
+                  </div>
+                  <div class="authorize-anim-col">
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Frames</span>
+                      <span class="authorize-field-value">P:3876, C:7753</span>
+                    </div>
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Bounding Box</span>
+                      <span class="authorize-field-value">44 x 52 x 89 m</span>
+                    </div>
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Min Distance</span>
+                      <span class="authorize-field-value">1.48m</span>
+                    </div>
+                  </div>
+                  <div class="authorize-anim-col">
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">FPS</span>
+                      <span class="authorize-field-value">P:12, C:24</span>
+                    </div>
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Grid Size</span>
+                      <span class="authorize-field-value">10 x 10</span>
+                    </div>
+                  </div>
+                  <div class="authorize-anim-col">
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Duration</span>
+                      <span class="authorize-field-value">323.00s</span>
+                    </div>
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Max Speed</span>
+                      <span class="authorize-field-value">5.7m/s</span>
+                    </div>
+                  </div>
+                  <div class="authorize-anim-col">
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Scale</span>
+                      <span class="authorize-field-value">10</span>
+                    </div>
+                    <div class="authorize-field">
+                      <span class="authorize-field-label">Max Horizontal Speed</span>
+                      <span class="authorize-field-value">4.9m/s</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="authorize-section authorize-section--status">
+                <div class="authorize-status-col">
+                  <div class="authorize-section-title">Geofence</div>
+                  <div class="authorize-field">
+                    <span class="authorize-field-label">Altitude</span>
+                    <span class="authorize-field-value" id="auth-geofence-alt">103.1m</span>
+                  </div>
+                </div>
+                <div class="authorize-status-col">
+                  <div class="authorize-section-title">Survey</div>
+                  <div class="authorize-field">
+                    <span class="authorize-field-label">RTK GPS Status</span>
+                    <span class="authorize-rtk-bar" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="authorize-maps">
+                <div class="authorize-map"><div class="authorize-map-label">GEOFENCE PREVIEW</div><div class="map-fence white" style="top:20%;left:25%;width:50%;height:60%;border-radius:8px;position:absolute;"></div><div class="map-fence yellow" style="top:15%;left:20%;width:60%;height:70%;border-radius:12px;position:absolute;"></div><div class="map-fence red" style="top:10%;left:15%;width:70%;height:80%;border-radius:16px;position:absolute;"></div></div>
+                <div class="authorize-map"><div class="authorize-map-label">MAPPING PREVIEW</div><div class="map-grid" id="auth-map-grid" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);"></div></div>
+              </div>
+            </div>
+
+            <div class="authorize-btn-area">
+              <button class="authorize-btn" id="btn-authorize">🕐 Authorize 100 drones to fly</button>
+            </div>
+          </div>
+        </div>
+        </div><!-- /.content-main -->
+          </div><!-- /.workspace-panel -->
+        </div><!-- /.workspace-shell -->
+        <div class="monitoring-panel" id="monitoring-panel-global"></div>
+      </div><!-- /.workspace-row -->
+    </div>
+
+    <!-- Show Mode -->
+    <div class="show-mode" id="show-mode">
+      <div class="show-mode-topbar">
+        <button class="top-nav-btn active" id="sm-nav-drones" title="Drones">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <rect x="10.5" y="10.5" width="3" height="3" rx="0.5" fill="currentColor" stroke="none"/>
+            <line x1="12" y1="10.5" x2="12" y2="5"/><line x1="12" y1="13.5" x2="12" y2="19"/>
+            <line x1="10.5" y1="12" x2="5" y2="12"/><line x1="13.5" y1="12" x2="19" y2="12"/>
+            <line x1="9" y1="5" x2="15" y2="5" stroke-width="2"/><line x1="9" y1="19" x2="15" y2="19" stroke-width="2"/>
+            <line x1="5" y1="9" x2="5" y2="15" stroke-width="2"/><line x1="19" y1="9" x2="19" y2="15" stroke-width="2"/>
+          </svg>
+        </button>
+        <button class="top-nav-btn" id="sm-nav-flow" title="Flow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+        </button>
+        <button class="top-nav-btn active" id="sm-nav-showmode" title="Show Mode">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+            <line x1="12" y1="12" x2="12" y2="3.5"/><line x1="12" y1="12" x2="12" y2="20.5"/>
+            <line x1="12" y1="12" x2="3.5" y2="12"/><line x1="12" y1="12" x2="20.5" y2="12"/>
+            <line x1="12" y1="12" x2="5.8" y2="5.8"/><line x1="12" y1="12" x2="18.2" y2="5.8"/>
+            <line x1="12" y1="12" x2="5.8" y2="18.2"/><line x1="12" y1="12" x2="18.2" y2="18.2"/>
+            <line x1="12" y1="12" x2="7.2" y2="9.5"/><line x1="12" y1="12" x2="16.8" y2="9.5"/>
+            <line x1="12" y1="12" x2="7.2" y2="14.5"/><line x1="12" y1="12" x2="16.8" y2="14.5"/>
+          </svg>
+        </button>
+        <div class="top-toolbar-spacer"></div>
+        <div class="top-toolbar-times show-mode-times">
+          <div class="header-times"><div class="time-label">Current</div><div class="time-value current" id="sm-clock">--:--:--</div></div>
+          <div class="times-divider"></div>
+          <div class="header-times"><div class="time-label">Start Show</div><div class="time-value start accent">13:59:00</div></div>
+        </div>
+      </div>
+      <div class="ignition-bar">
+        <button class="ignition-icon-btn" title="Timeline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </button>
+        <div class="ignition-track">
+          <div class="ignition-progress" id="ignition-fill"></div>
+          <div class="ignition-segments">
+            <div class="ignition-pill"><span class="ignition-name">IGNITION</span><span class="ignition-time">13:57:30</span></div>
+            <div class="ignition-pill"><span class="ignition-name">TAKEOFF</span><span class="ignition-time">13:58:00</span></div>
+            <div class="ignition-pill"><span class="ignition-name">ANIMATION</span><span class="ignition-time">13:59:00</span></div>
+            <div class="ignition-pill"><span class="ignition-name">LANDING</span><span class="ignition-time">14:00:45</span></div>
+            <div class="ignition-pill ignition-pill-finish"><span class="ignition-name">FINISH</span></div>
+          </div>
+        </div>
+      </div>
+      <header class="header">
+        <div class="header-stats">
+          <div class="stat-block"><div class="stat-value"><span id="sm-selected">100</span>/100</div><div class="stat-label">Selected</div></div>
+          <div class="stat-block"><div class="stat-value"><span>100</span>/100</div><div class="stat-label">Connected</div></div>
+          <div class="stat-block"><div class="stat-value"><span>0</span>/100</div><div class="stat-label">Error</div></div>
+        </div>
+        <div class="header-actions show-mode-actions">
+          <div class="btn-group">
+            <div class="light-up-capsule">
+              <button class="light-up-label" type="button">
+                <svg class="light-up-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/>
+                  <path d="M19 14l.75 2.25L22 17l-2.25.75L19 20l-.75-2.25L16 17l2.25-.75L19 14z"/>
+                </svg>
+                <span>Light Up</span>
+              </button>
+              <span class="light-up-divider" aria-hidden="true"></span>
+              <div class="led-dots">
+                <button type="button" class="led-dot blue">B</button>
+                <button type="button" class="led-dot green">G</button>
+                <button type="button" class="led-dot red">R</button>
+                <button type="button" class="led-dot white">W</button>
+                <button type="button" class="led-dot-off">OFF</button>
+              </div>
+            </div>
+          </div>
+          <div class="emergency-btns">
+            <button class="btn show-mode-emergency-btn" id="btn-emergency-land">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v8"/><path d="M8 13l4 4 4-4"/><path d="M5 19h14"/>
+              </svg>
+              Land
+            </button>
+            <button class="btn show-mode-emergency-btn" id="btn-emergency-rtl">RTL</button>
+            <button class="btn show-mode-emergency-btn btn-red" id="btn-emergency-disarm">Disarm</button>
+          </div>
+        </div>
+      </header>
+      <div class="show-mode-content">
+        <div class="show-mode-drones" id="showmode-drones-table"></div>
+        <div class="show-mode-map">
+          <div class="map-bg"></div>
+          <div class="map-fence red" style="top:10%;left:15%;width:70%;height:80%;border-radius:16px;position:absolute;"></div>
+        </div>
+        <div class="monitoring-panel" id="monitoring-showmode"></div>
+      </div>
+      <div style="position:fixed;bottom:12px;left:12px;z-index:400;">
+        <button class="btn btn-sm" id="btn-exit-showmode">← Exit Show Mode</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"><div id="toast-title">Success</div><div class="toast-sub" id="toast-sub">Upload finished.</div></div>
+
+    <!-- Drone error context menu -->
+    <div class="drone-context-menu" id="drone-context-menu" role="menu"></div>
+
+    <!-- Show center context menu (2D Map / Paths Mapping / Geofence) -->
+    <div class="map-context-menu" id="show-center-context-menu" role="menu" hidden>
+      <button type="button" class="map-context-item" id="show-center-menu-btn">Show Center Here</button>
+    </div>
+  </div>
+
+  <script src="js/mock-data.js"></script>
+  <script src="js/grid-system.js"></script>
+  <script src="js/show-center.js"></script>
+  <script src="js/map-fences.js"></script>
+  <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
+  <script src="js/maplibre-maps.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
